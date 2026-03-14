@@ -1,0 +1,301 @@
+<!-- 控制面板 HTML 模板 -->
+<!-- Control Panel HTML Template -->
+
+<div id="controls-container" class="control-panel">
+  <div class="panel-header">
+    <h3>Physics Controls</h3>
+  </div>
+
+  <div class="panel-content">
+    <!-- 播放/暂停和重置按钮 -->
+    <div class="button-group">
+      <button id="play-pause" class="btn btn-primary">Pause</button>
+      <button id="reset-simulation" class="btn btn-secondary">Reset</button>
+    </div>
+
+    <!-- 状态显示 -->
+    <div class="status-display">
+      <span id="status-label">Idle</span>
+    </div>
+
+    <!-- 速度控制 -->
+    <div class="control-group">
+      <label for="speed-slider">Simulation Speed</label>
+      <input
+        type="range"
+        id="speed-slider"
+        min="0.1"
+        max="5"
+        step="0.1"
+        value="1"
+        class="slider"
+      />
+      <span class="value-display" id="speed-value">1x</span>
+    </div>
+
+    <!-- 粒子大小控制 -->
+    <div class="control-group">
+      <label for="particle-size-slider">Particle Size Scale</label>
+      <input
+        type="range"
+        id="particle-size-slider"
+        min="0.5"
+        max="2"
+        step="0.1"
+        value="1"
+        class="slider"
+      />
+      <span class="value-display" id="particle-size-value">1x</span>
+    </div>
+
+    <!-- 力强度控制 -->
+    <div class="control-group">
+      <label for="force-slider">Force Strength</label>
+      <input
+        type="range"
+        id="force-slider"
+        min="0.1"
+        max="2"
+        step="0.1"
+        value="1"
+        class="slider"
+      />
+      <span class="value-display" id="force-value">1x</span>
+    </div>
+
+    <!-- 模拟统计信息 -->
+    <div class="stats-panel">
+      <h4>Simulation Stats</h4>
+      <ul class="stats-list">
+        <li><strong>Particles:</strong> <span id="stat-particles">0</span></li>
+        <li><strong>Active:</strong> <span id="stat-active">0</span></li>
+        <li><strong>FPS:</strong> <span id="stat-fps">60</span></li>
+        <li><strong>Avg Velocity:</strong> <span id="stat-velocity">0.00</span></li>
+      </ul>
+    </div>
+
+    <!-- 数据源选择 -->
+    <div class="control-group">
+      <label for="data-source-select">Data Source</label>
+      <select id="data-source-select" class="select-input">
+        <option value="mock">Mock Data (Demo)</option>
+        <option value="aapl">AAPL - Apple Inc.</option>
+        <option value="tsla">TSLA - Tesla Inc.</option>
+        <option value="btc">BTC - Bitcoin</option>
+      </select>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="control-group">
+      <label>Simulation Mode</label>
+      <div class="mode-switch">
+        <input
+          type="radio"
+          id="mode-live"
+          name="sim-mode"
+          value="live"
+        />
+        <label for="mode-live" class="radio-label">Live</label>
+
+        <input
+          type="radio"
+          id="mode-history"
+          name="sim-mode"
+          value="history"
+        />
+        <label for="mode-history" class="radio-label">History</label>
+
+        <input
+          type="radio"
+          id="mode-demo"
+          name="sim-mode"
+          value="demo"
+          checked
+        />
+        <label for="mode-demo" class="radio-label">Demo</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-footer">
+    <button id="toggle-3d-controls" class="btn btn-outline">
+      Toggle 3D Controls
+    </button>
+  </div>
+</div>
+
+<style>
+  /* Control Panel Styles */
+  .control-panel {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 280px;
+    max-height: 95vh;
+    background: rgba(0, 0, 0, 0.85);
+    border-radius: 8px;
+    padding: 16px;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-y: auto;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    z-index: 100;
+  }
+
+  .panel-header h3 {
+    margin: 0 0 16px 0;
+    font-size: 18px;
+    color: #4a90d9;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .button-group {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+  }
+
+  .btn-primary {
+    background: #4a90d9;
+    color: white;
+  }
+
+  .btn-primary:hover {
+    background: #357abd;
+  }
+
+  .btn-secondary {
+    background: #6c757d;
+    color: white;
+  }
+
+  .btn-secondary:hover {
+    background: #5a6268;
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid #4a90d9;
+    color: #4a90d9;
+  }
+
+  .btn-outline:hover {
+    background: rgba(74, 144, 217, 0.1);
+  }
+
+  .status-display {
+    text-align: center;
+    margin-bottom: 16px;
+    padding: 8px;
+    background: rgba(74, 144, 217, 0.1);
+    border-radius: 4px;
+  }
+
+  #status-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #4a90d9;
+  }
+
+  .control-group {
+    margin-bottom: 12px;
+  }
+
+  .control-group label {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 6px;
+    color: #aaa;
+  }
+
+  .slider {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    appearance: none;
+    background: #333;
+    outline: none;
+  }
+
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #4a90d9;
+    cursor: pointer;
+  }
+
+  .value-display {
+    font-size: 12px;
+    color: #4a90d9;
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  .stats-panel {
+    background: rgba(74, 144, 217, 0.05);
+    padding: 12px;
+    border-radius: 4px;
+    margin: 16px 0;
+  }
+
+  .stats-panel h4 {
+    font-size: 13px;
+    color: #aaa;
+    margin: 0 0 8px 0;
+  }
+
+  .stats-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .stats-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+  }
+
+  .select-input {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid #444;
+    background: #333;
+    color: white;
+    font-size: 12px;
+  }
+
+  .mode-switch {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .radio-label {
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .panel-footer {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #333;
+  }
+</style>

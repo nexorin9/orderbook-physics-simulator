@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo - Orderbook Physics Simulator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #1a1b26;
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* 主内容容器 */
+    .main-content {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 数据选择器面板 */
+    .data-selector-panel {
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .data-selector-panel h2 {
+      font-size: 24px;
+      margin-bottom: 12px;
+      color: #4a90d9;
+    }
+
+    .data-selector-panel .description {
+      font-size: 14px;
+      color: #aaa;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    /* 输入组样式 */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .input-label {
+      font-size: 13px;
+      color: #aaa;
+      font-weight: 500;
+    }
+
+    /* 股票代码输入框 */
+    .symbol-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 2px solid #3d405b;
+      background: #2a2b36;
+      color: #fff;
+      font-size: 16px;
+      transition: all 0.2s ease;
+    }
+
+    .symbol-input:focus {
+      outline: none;
+      border-color: #4a90d9;
+      box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.2);
+    }
+
+    /* 建议列表 */
+    .suggestion-list {
+      list-style: none;
+      padding: 8px;
+      margin-top: 8px;
+      background: #2a2b36;
+      border-radius: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+      position: absolute;
+      z-index: 10;
+      min-width: 200px;
+    }
+
+    .suggestion-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      font-size: 14px;
+    }
+
+    .suggestion-item:hover {
+      background: #3d405b;
+      border-radius: 4px;
+    }
+
+    /* 时间范围选择器 */
+    .time-range-select {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 2px solid #3d405b;
+      background: #2a2b36;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .time-range-select:focus {
+      outline: none;
+      border-color: #4a90d9;
+    }
+
+    /* 模式切换容器 */
+    .mode-switch-container {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #3d405b;
+    }
+
+    .mode-label {
+      font-size: 13px;
+      color: #aaa;
+      font-weight: 500;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .switch-wrapper {
+      display: flex;
+      gap: 16px;
+    }
+
+    /* 数据模式切换 */
+    .data-mode-switch {
+      display: flex;
+      gap: 8px;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-option-label {
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .mode-description {
+      font-size: 12px;
+      color: #777;
+    }
+
+    /* 状态面板 */
+    .status-panel {
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .status-panel h3 {
+      font-size: 18px;
+      margin-bottom: 16px;
+      color: #4a90d9;
+    }
+
+    /* 统计容器 */
+    .stats-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 16px;
+      background: rgba(74, 144, 217, 0.1);
+      border-radius: 8px;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 28px;
+      font-weight: bold;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .stat-unit {
+      display: block;
+      font-size: 12px;
+      color: #4a90d9;
+      margin-top: 4px;
+    }
+
+    /* 加载提示 */
+    .loading-container {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #3d405b;
+      border-top-color: #4a90d9;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 16px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-text {
+      font-size: 18px;
+      color: #4a90d9;
+    }
+
+    /* Demo 模式提示 */
+    .demo-notice {
+      background: rgba(74, 144, 217, 0.1);
+      border: 1px solid #4a90d9;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .demo-notice h4 {
+      color: #4a90d9;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .demo-notice p {
+      font-size: 13px;
+      color: #aaa;
+      line-height: 1.5;
+    }
+
+    /* 控制面板 */
+    #controls-container {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .control-group {
+      margin-bottom: 12px;
+    }
+
+    .control-label {
+      font-size: 11px;
+      color: #aaa;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .control-value {
+      font-size: 12px;
+      color: #fff;
+      float: right;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #3d405b;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 8px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.2s ease;
+    }
+
+    .btn-play-pause {
+      background: #4a90d9;
+      color: #fff;
+    }
+
+    .btn-reset {
+      background: #d94a4a;
+      color: #fff;
+      margin-top: 8px;
+    }
+
+    button:hover {
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 加载提示 -->
+    <div class="loading-container" id="loading">
+      <div class="spinner"></div>
+      <div class="loading-text">正在初始化模拟器...</div>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div class="main-content" id="ui-container" style="display: none;">
+      <!-- 数据选择器面板 -->
+      <div class="data-selector-panel">
+        <h2>Orderbook Physics Simulator - Demo Mode</h2>
+        <p class="description">
+          将高频交易订单簿数据转化为粒子物理模拟系统，通过 WebGL 可视化市场微观结构。
+          <br><strong>Demo 模式：</strong>使用预生成的示例数据，无需 API 密钥即可体验。
+        </p>
+
+        <!-- 数据源选择区域 -->
+        <div class="data-source-container">
+          <!-- 股票代码输入框 -->
+          <div class="input-group">
+            <label for="symbol-input" class="input-label">Stock Symbol (Demo)</label>
+            <input type="text" id="symbol-input" class="symbol-input" placeholder="Enter stock symbol" value="AAPL" readonly>
+            <ul id="symbol-suggestions" class="suggestion-list"></ul>
+          </div>
+
+          <!-- 时间范围选择器 -->
+          <div class="input-group">
+            <label for="time-range-select" class="input-label">Time Range</label>
+            <select id="time-range-select" class="time-range-select" disabled>
+              <option value="1d">1D (Demo Data)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 模拟模式切换 -->
+        <div class="mode-switch-container">
+          <label class="mode-label">Simulation Mode</label>
+          <div class="switch-wrapper">
+            <div class="data-mode-switch">
+              <div class="radio-option">
+                <input type="radio" id="mode-live" name="sim-mode" value="live" disabled>
+                <label for="mode-live" class="mode-option-label">Live</label>
+                <span class="mode-description">(Requires API Key)</span>
+              </div>
+              <div class="radio-option">
+                <input type="radio" id="mode-history" name="sim-mode" value="history" disabled>
+                <label for="mode-history" class="mode-option-label">History</label>
+                <span class="mode-description">(Requires API Key)</span>
+              </div>
+              <div class="radio-option">
+                <input type="radio" id="mode-demo" name="sim-mode" value="demo" checked>
+                <label for="mode-demo" class="mode-option-label">Demo</label>
+                <span class="mode-description">Sample data (no API key)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Demo 模式提示 -->
+        <div class="demo-notice">
+          <h4>Demo Mode Features</h4>
+          <p>• 使用预生成的订单簿数据<br>• 自动加载示例数据，无需配置 API 密钥<br>• 粒子物理模拟完整功能<br>• 支持 AAPL, TSLA, GOOGL, BTC, ETH</p>
+        </div>
+      </div>
+
+      <!-- 状态面板 -->
+      <div class="status-panel">
+        <h3>Market Status</h3>
+        <div class="stats-container">
+          <div class="stat-item">
+            <span class="stat-label">Spread</span>
+            <span id="status-spread" class="stat-value">0.00</span>
+            <span class="stat-unit">points</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Total Volume</span>
+            <span id="status-volume" class="stat-value">0</span>
+            <span class="stat-unit">shares</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Particles</span>
+            <span id="status-particles" class="stat-value">0</span>
+            <span class="stat-unit">particles</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D 控制面板 -->
+      <div id="controls-container">
+        <div class="control-group">
+          <label class="control-label" for="speed-slider">Simulation Speed</label>
+          <input type="range" id="speed-slider" min="0.1" max="5" step="0.1" value="1">
+          <span class="control-value" id="speed-value">1x</span>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="particle-size-slider">Particle Size</label>
+          <input type="range" id="particle-size-slider" min="0.5" max="2" step="0.1" value="1">
+          <span class="control-value" id="particle-size-value">1x</span>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="force-slider">Force Strength</label>
+          <input type="range" id="force-slider" min="0.1" max="2" step="0.1" value="1">
+          <span class="control-value" id="force-value">1x</span>
+        </div>
+        <button class="btn-play-pause" id="play-pause">Pause Simulation</button>
+        <button class="btn-reset" id="reset-simulation">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 应用脚本 -->
+  <script type="module">
+    // Demo 模式入口 - 不需要 API 密钥
+
+    // 导入主应用模块
+    import { createApp } from '/index.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const loading = document.getElementById('loading');
+      const uiContainer = document.getElementById('ui-container');
+
+      // 初始化应用
+      const app = createApp();
+
+      // 设置回调：当 UI 准备好时隐藏加载提示
+      const container = document.getElementById('app');
+      app.init(container);
+
+      // 隐藏加载提示，显示 UI
+      if (loading) {
+        loading.style.display = 'none';
+      }
+      if (uiContainer) {
+        uiContainer.style.display = 'flex';
+      }
+
+      console.log('Demo Mode Initialized');
+      console.log('Available symbols:', getAvailableSymbols());
+
+      // 自动加载 AAPL 示例数据
+      loadSampleData('AAPL');
+
+      function getAvailableSymbols() {
+        return ['AAPL', 'TSLA', 'GOOGL', 'BTC', 'ETH'];
+      }
+
+      function loadSampleData(symbol) {
+        const sampleData = getDemoSampleData(symbol);
+        if (sampleData) {
+          // 模拟加载订单簿数据
+          updateStatus(sampleData);
+          console.log(`Loaded demo data for ${symbol}`);
+        }
+      }
+
+      function getDemoSampleData(symbol) {
+        const symbols = ['AAPL', 'TSLA', 'GOOGL', 'BTC', 'ETH'];
+        if (!symbols.includes(symbol)) return null;
+
+        const basePrices = {
+          AAPL: 172.45,
+          TSLA: 248.30,
+          GOOGL: 145.60,
+          BTC: 45230.50,
+          ETH: 3250.00
+        };
+
+        const basePrice = basePrices[symbol];
+        const spread = symbol === 'BTC' ? 5 : 0.2;
+
+        // 生成 bid side（买单）
+        const bidCount = Math.floor(Math.random() * 5) + 3;
+        const bid = [];
+        for (let i = 0; i < bidCount; i++) {
+          const price = basePrice - spread/2 - i * 0.1;
+          const quantity = Math.floor(Math.random() * 500) + 100;
+          bid.push({
+            price: parseFloat(price.toFixed(2)),
+            quantity: quantity,
+            timestamp: Date.now(),
+            side: 'bid'
+          });
+        }
+
+        // 生成 ask side（卖单）
+        const askCount = Math.floor(Math.random() * 5) + 3;
+        const ask = [];
+        for (let i = 0; i < askCount; i++) {
+          const price = basePrice + spread/2 + i * 0.1;
+          const quantity = Math.floor(Math.random() * 500) + 100;
+          ask.push({
+            price: parseFloat(price.toFixed(2)),
+            quantity: quantity,
+            timestamp: Date.now(),
+            side: 'ask'
+          });
+        }
+
+        return {
+          ticker: symbol,
+          timestamp: Date.now(),
+          bid: bid.sort((a, b) => b.price - a.price),
+          ask: ask.sort((a, b) => a.price - b.price),
+          spread: parseFloat(spread.toFixed(2)),
+          midPrice: basePrice
+        };
+      }
+
+      function updateStatus(data) {
+        const spreadDisplay = document.getElementById('status-spread');
+        const volumeDisplay = document.getElementById('status-volume');
+        const particleCountDisplay = document.getElementById('status-particles');
+
+        if (spreadDisplay) {
+          spreadDisplay.textContent = data.spread.toFixed(2);
+        }
+        if (volumeDisplay) {
+          const bidVolume = data.bid.reduce((sum, e) => sum + e.quantity, 0);
+          const askVolume = data.ask.reduce((sum, e) => sum + e.quantity, 0);
+          volumeDisplay.textContent = (bidVolume + askVolume).toLocaleString();
+        }
+        if (particleCountDisplay) {
+          particleCountDisplay.textContent = (data.bid.length + data.ask.length).toString();
+        }
+      }
+
+      // 绑定控制按钮
+      const playPauseBtn = document.getElementById('play-pause');
+      const resetBtn = document.getElementById('reset-simulation');
+
+      if (playPauseBtn) {
+        playPauseBtn.addEventListener('click', () => {
+          app.togglePlay();
+          playPauseBtn.textContent = app.getState().isPlaying ? 'Pause Simulation' : 'Resume Simulation';
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          app.reset();
+        });
+      }
+
+      // 速度滑块
+      const speedSlider = document.getElementById('speed-slider');
+      const speedValue = document.getElementById('speed-value');
+
+      if (speedSlider && speedValue) {
+        speedSlider.addEventListener('input', (e) => {
+          const value = parseFloat((e.target as HTMLInputElement).value);
+          app.setSpeed(value);
+          speedValue.textContent = value.toFixed(1) + 'x';
+        });
+      }
+
+      // 粒子大小滑块
+      const particleSizeSlider = document.getElementById('particle-size-slider');
+      const particleSizeValue = document.getElementById('particle-size-value');
+
+      if (particleSizeSlider && particleSizeValue) {
+        particleSizeSlider.addEventListener('input', (e) => {
+          const value = parseFloat((e.target as HTMLInputElement).value);
+          app.setParticleScale(value);
+          particleSizeValue.textContent = value.toFixed(1) + 'x';
+        });
+      }
+
+      // 力强度滑块
+      const forceSlider = document.getElementById('force-slider');
+      const forceValue = document.getElementById('force-value');
+
+      if (forceSlider && forceValue) {
+        forceSlider.addEventListener('input', (e) => {
+          const value = parseFloat((e.target as HTMLInputElement).value);
+          app.setForceStrength(value);
+          forceValue.textContent = value.toFixed(1) + 'x';
+        });
+      }
+    });
+  </script>
+</body>
+</html>

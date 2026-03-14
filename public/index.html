@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orderbook Physics Simulator - 订单簿物理模拟器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #1a1b26;
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* 主内容容器 */
+    .main-content {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 数据选择器面板 */
+    .data-selector-panel {
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .data-selector-panel h2 {
+      font-size: 24px;
+      margin-bottom: 12px;
+      color: #4a90d9;
+    }
+
+    .data-selector-panel .description {
+      font-size: 14px;
+      color: #aaa;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    /* 输入组样式 */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .input-label {
+      font-size: 13px;
+      color: #aaa;
+      font-weight: 500;
+    }
+
+    /* 股票代码输入框 */
+    .symbol-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 2px solid #3d405b;
+      background: #2a2b36;
+      color: #fff;
+      font-size: 16px;
+      transition: all 0.2s ease;
+    }
+
+    .symbol-input:focus {
+      outline: none;
+      border-color: #4a90d9;
+      box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.2);
+    }
+
+    /* 建议列表 */
+    .suggestion-list {
+      list-style: none;
+      padding: 8px;
+      margin-top: 8px;
+      background: #2a2b36;
+      border-radius: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+      position: absolute;
+      z-index: 10;
+      min-width: 200px;
+    }
+
+    .suggestion-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      font-size: 14px;
+    }
+
+    .suggestion-item:hover {
+      background: #3d405b;
+      border-radius: 4px;
+    }
+
+    /* 时间范围选择器 */
+    .time-range-select {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 2px solid #3d405b;
+      background: #2a2b36;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .time-range-select:focus {
+      outline: none;
+      border-color: #4a90d9;
+    }
+
+    /* 模式切换容器 */
+    .mode-switch-container {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #3d405b;
+    }
+
+    .mode-label {
+      font-size: 13px;
+      color: #aaa;
+      font-weight: 500;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .switch-wrapper {
+      display: flex;
+      gap: 16px;
+    }
+
+    /* 数据模式切换 */
+    .data-mode-switch {
+      display: flex;
+      gap: 8px;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-option-label {
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .mode-description {
+      font-size: 12px;
+      color: #777;
+    }
+
+    /* 状态面板 */
+    .status-panel {
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .status-panel h3 {
+      font-size: 18px;
+      margin-bottom: 16px;
+      color: #4a90d9;
+    }
+
+    /* 统计容器 */
+    .stats-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 16px;
+      background: rgba(74, 144, 217, 0.1);
+      border-radius: 8px;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 28px;
+      font-weight: bold;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .stat-unit {
+      display: block;
+      font-size: 12px;
+      color: #4a90d9;
+      margin-top: 4px;
+    }
+
+    /* 加载提示 */
+    .loading-container {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #3d405b;
+      border-top-color: #4a90d9;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 16px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-text {
+      font-size: 18px;
+      color: #4a90d9;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 加载提示 -->
+    <div class="loading-container" id="loading">
+      <div class="spinner"></div>
+      <div class="loading-text">正在初始化模拟器...</div>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div class="main-content" id="ui-container" style="display: none;">
+      <!-- 数据选择器面板（股票代码输入框、时间范围选择器、模式切换） -->
+      <div class="data-selector-panel">
+        <h2>Orderbook Physics Simulator</h2>
+        <p class="description">
+          将高频交易订单簿数据转化为粒子物理模拟系统，通过 WebGL 可视化市场微观结构。
+          每个订单被视为带电粒子，价格和成交量决定粒子位置和大小，流动性集群形成可见的'能量场'。
+        </p>
+
+        <!-- 数据源选择区域 -->
+        <div class="data-source-container">
+          <!-- 股票代码输入框 -->
+          <div class="input-group">
+            <label for="symbol-input" class="input-label">Stock Symbol</label>
+            <input type="text" id="symbol-input" class="symbol-input" placeholder="Enter stock symbol (e.g., AAPL, TSLA, BTC)" value="AAPL">
+            <ul id="symbol-suggestions" class="suggestion-list"></ul>
+          </div>
+
+          <!-- 时间范围选择器 -->
+          <div class="input-group">
+            <label for="time-range-select" class="input-label">Time Range</label>
+            <select id="time-range-select" class="time-range-select">
+              <option value="1d">1D (1 Day)</option>
+              <option value="5d">5D (5 Days)</option>
+              <option value="1m">1M (1 Month)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 模拟模式切换 -->
+        <div class="mode-switch-container">
+          <label class="mode-label">Simulation Mode</label>
+          <div class="switch-wrapper">
+            <div class="data-mode-switch">
+              <div class="radio-option">
+                <input type="radio" id="mode-live" name="sim-mode" value="live">
+                <label for="mode-live" class="mode-option-label">Live</label>
+                <span class="mode-description">Real-time data from API</span>
+              </div>
+              <div class="radio-option">
+                <input type="radio" id="mode-history" name="sim-mode" value="history">
+                <label for="mode-history" class="mode-option-label">History</label>
+                <span class="mode-description">Historical data analysis</span>
+              </div>
+              <div class="radio-option">
+                <input type="radio" id="mode-demo" name="sim-mode" value="demo" checked>
+                <label for="mode-demo" class="mode-option-label">Demo</label>
+                <span class="mode-description">Sample data (no API key)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 状态面板 -->
+      <div class="status-panel">
+        <h3>Market Status</h3>
+        <div class="stats-container">
+          <div class="stat-item">
+            <span class="stat-label">Spread</span>
+            <span id="status-spread" class="stat-value">0.00</span>
+            <span class="stat-unit">points</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Total Volume</span>
+            <span id="status-volume" class="stat-value">0</span>
+            <span class="stat-unit">shares</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Particles</span>
+            <span id="status-particles" class="stat-value">0</span>
+            <span class="stat-unit">particles</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D 控制面板（右上角浮动） -->
+      <div id="controls-container"></div>
+    </div>
+  </div>
+
+  <!-- 应用脚本 -->
+  <script type="module" src="/index.js"></script>
+</body>
+</html>
